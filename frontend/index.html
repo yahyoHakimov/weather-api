@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 32px;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #6b7280;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .search-container {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            padding: 14px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            color: #6b7280;
+            padding: 20px;
+            display: none;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 14px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+            border: 1px solid #fcc;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .weather-display {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .weather-display.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .weather-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .city-name {
+            font-size: 28px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 5px;
+        }
+
+        .cache-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .cache-badge.cached {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .temperature {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .temp-value {
+            font-size: 72px;
+            font-weight: 700;
+            color: #667eea;
+            line-height: 1;
+        }
+
+        .temp-unit {
+            font-size: 32px;
+            color: #9ca3af;
+        }
+
+        .description {
+            text-align: center;
+            font-size: 20px;
+            color: #6b7280;
+            margin-bottom: 30px;
+            text-transform: capitalize;
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .detail-item {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .detail-label {
+            color: #6b7280;
+            font-size: 13px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-value {
+            color: #111827;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .detail-unit {
+            color: #9ca3af;
+            font-size: 14px;
+        }
+
+        .recent-searches {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .recent-title {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .recent-items {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .recent-item {
+            padding: 6px 14px;
+            background: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            border-radius: 20px;
+            font-size: 13px;
+            color: #374151;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .recent-item:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+
+        @media (max-width: 640px) {
+            .card {
+                padding: 24px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .temp-value {
+                font-size: 56px;
+            }
+
+            .weather-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>🌤️ Weather App</h1>
+            <p class="subtitle">Get real-time weather information</p>
+
+            <div class="search-container">
+                <div class="search-box">
+                    <input 
+                        type="text" 
+                        id="city-input" 
+                        placeholder="Enter city name (e.g., London, Tokyo)"
+                        autocomplete="off"
+                    >
+                    <button id="search-btn" onclick="searchWeather()">Search</button>
+                </div>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Fetching weather data...</p>
+            </div>
+
+            <div class="error" id="error"></div>
+
+            <div class="weather-display" id="weather-display">
+                <div class="weather-header">
+                    <div class="city-name" id="city-name"></div>
+                    <span class="cache-badge" id="cache-badge">From API</span>
+                </div>
+
+                <div class="temperature">
+                    <span class="temp-value" id="temp-value"></span>
+                    <span class="temp-unit">°C</span>
+                </div>
+
+                <div class="description" id="description"></div>
+
+                <div class="weather-details">
+                    <div class="detail-item">
+                        <div class="detail-label">Feels Like</div>
+                        <div class="detail-value">
+                            <span id="feels-like"></span>
+                            <span class="detail-unit">°C</span>
+                        </div>
+                    </div>
+
+                    <div class="detail-item">
+                        <div class="detail-label">Humidity</div>
+                        <div class="detail-value">
+                            <span id="humidity"></span>
+                            <span class="detail-unit">%</span>
+                        </div>
+                    </div>
+
+                    <div class="detail-item">
+                        <div class="detail-label">Wind Speed</div>
+                        <div class="detail-value">
+                            <span id="wind-speed"></span>
+                            <span class="detail-unit">km/h</span>
+                        </div>
+                    </div>
+
+                    <div class="detail-item">
+                        <div class="detail-label">Data Source</div>
+                        <div class="detail-value" style="font-size: 16px;" id="data-source">
+                            <span id="source-icon">🌐</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recent-searches">
+                    <div class="recent-title">Recent Searches</div>
+                    <div class="recent-items" id="recent-items"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Powered by Visual Crossing Weather API
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:8000';
+        let recentSearches = JSON.parse(localStorage.getItem('recentSearches')) || [];
+
+        // Initialize
+        displayRecentSearches();
+
+        // Enter key support
+        document.getElementById('city-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchWeather();
+            }
+        });
+
+        async function searchWeather() {
+            const cityInput = document.getElementById('city-input');
+            const city = cityInput.value.trim();
+
+            if (!city) {
+                showError('Please enter a city name');
+                return;
+            }
+
+            // UI state
+            hideError();
+            hideWeather();
+            showLoading();
+            disableSearch();
+
+            try {
+                const response = await fetch(`${API_URL}/weather?city=${encodeURIComponent(city)}`);
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to fetch weather');
+                }
+
+                const data = await response.json();
+                displayWeather(data);
+                addToRecentSearches(city);
+                cityInput.value = '';
+
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                hideLoading();
+                enableSearch();
+            }
+        }
+
+        function displayWeather(data) {
+            document.getElementById('city-name').textContent = data.city;
+            document.getElementById('temp-value').textContent = Math.round(data.temperature);
+            document.getElementById('description').textContent = data.description;
+            document.getElementById('feels-like').textContent = Math.round(data.feels_like);
+            document.getElementById('humidity').textContent = Math.round(data.humidity);
+            document.getElementById('wind-speed').textContent = Math.round(data.wind_speed);
+
+            // Cache badge
+            const cacheBadge = document.getElementById('cache-badge');
+            const sourceIcon = document.getElementById('source-icon');
+            
+            if (data.cached) {
+                cacheBadge.textContent = '⚡ From Cache';
+                cacheBadge.classList.add('cached');
+                sourceIcon.textContent = '⚡';
+            } else {
+                cacheBadge.textContent = '🌐 From API';
+                cacheBadge.classList.remove('cached');
+                sourceIcon.textContent = '🌐';
+            }
+
+            showWeather();
+        }
+
+        function addToRecentSearches(city) {
+            // Remove if exists
+            recentSearches = recentSearches.filter(c => c.toLowerCase() !== city.toLowerCase());
+            
+            // Add to beginning
+            recentSearches.unshift(city);
+            
+            // Keep only 5
+            recentSearches = recentSearches.slice(0, 5);
+            
+            // Save
+            localStorage.setItem('recentSearches', JSON.stringify(recentSearches));
+            
+            displayRecentSearches();
+        }
+
+        function displayRecentSearches() {
+            const container = document.getElementById('recent-items');
+            
+            if (recentSearches.length === 0) {
+                container.innerHTML = '<span style="color: #9ca3af; font-size: 13px;">No recent searches</span>';
+                return;
+            }
+
+            container.innerHTML = recentSearches.map(city => 
+                `<span class="recent-item" onclick="searchCity('${city}')">${city}</span>`
+            ).join('');
+        }
+
+        function searchCity(city) {
+            document.getElementById('city-input').value = city;
+            searchWeather();
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('active');
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.remove('active');
+        }
+
+        function showWeather() {
+            document.getElementById('weather-display').classList.add('active');
+        }
+
+        function hideWeather() {
+            document.getElementById('weather-display').classList.remove('active');
+        }
+
+        function disableSearch() {
+            document.getElementById('search-btn').disabled = true;
+            document.getElementById('city-input').disabled = true;
+        }
+
+        function enableSearch() {
+            document.getElementById('search-btn').disabled = false;
+            document.getElementById('city-input').disabled = false;
+        }
+    </script>
+</body>
+</html>
