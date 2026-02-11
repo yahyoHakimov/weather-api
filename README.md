@@ -5,7 +5,7 @@ Weather service with Redis caching.
 ## Quick Start with Docker
 ```bash
 # 1. Clone repo
-git clone <repo-url>
+git clone https://github.com/yahyoHakimov/weather-api
 cd weather-api
 
 # 2. Get API key
